@@ -1,4 +1,4 @@
-const V="gym-v8";
+const V="gym-v9";
 const SHELL=["./","./index.html","./manifest.webmanifest","./icon-192.png","./icon-512.png"];
 self.addEventListener("install",e=>{e.waitUntil(caches.open(V).then(c=>c.addAll(SHELL)).then(()=>self.skipWaiting()))});
 self.addEventListener("activate",e=>{e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k!==V&&k!=="gym-img").map(k=>caches.delete(k)))).then(()=>self.clients.claim()))});
@@ -17,3 +17,17 @@ self.addEventListener("fetch",e=>{
     }
   }
 });
+
+let restEnd=0;
+self.addEventListener("message",e=>{
+  const d=e.data||{};if(d.type!=="rest")return;
+  restEnd=d.end||0;const my=restEnd;if(!my)return;
+  const wait=Math.max(0,my-Date.now());
+  e.waitUntil(new Promise(r=>setTimeout(r,wait)).then(async()=>{
+    if(restEnd!==my)return;
+    const cs=await self.clients.matchAll({type:"window",includeUncontrolled:true});
+    if(cs.some(c=>c.visibilityState==="visible"))return;
+    return self.registration.showNotification("Rest over",{body:"Next set!",tag:"rest",renotify:true,vibrate:[500,150,500,150,500],requireInteraction:false,icon:"icon-192.png"});
+  }));
+});
+self.addEventListener("notificationclick",e=>{e.notification.close();e.waitUntil(self.clients.matchAll({type:"window"}).then(cs=>cs[0]?cs[0].focus():self.clients.openWindow("./")))});

@@ -490,18 +490,20 @@ function setMusic(t,on){const m=$("#music");m.textContent=t;m.classList.toggle("
 let endAt=null,left=S.rest,tick=null,actx=null,resting=false;
 const tt=$("#tt"),bar=$("#bar"),tPlay=$("#tPlay");
 function unlockAudio(){try{if(!actx){const C=window.AudioContext||window.webkitAudioContext;if(C)actx=new C()}if(actx&&actx.state==="suspended")actx.resume()}catch(e){}}
-function beep(){try{if(actx)[0,.25,.5].forEach(t=>{const o=actx.createOscillator(),g=actx.createGain();o.frequency.value=880;g.gain.value=.15;o.connect(g);g.connect(actx.destination);o.start(actx.currentTime+t);o.stop(actx.currentTime+t+.15)})}catch(e){}try{navigator.vibrate&&navigator.vibrate([300,150,300])}catch(e){}}
+function beep(){try{if(actx)[0,.25,.5].forEach(t=>{const o=actx.createOscillator(),g=actx.createGain();o.frequency.value=880;g.gain.value=.15;o.connect(g);g.connect(actx.destination);o.start(actx.currentTime+t);o.stop(actx.currentTime+t+.15)})}catch(e){}try{navigator.vibrate&&navigator.vibrate([500,150,500,150,500])}catch(e){}}
 function showT(){const s=Math.max(0,Math.ceil(left));tt.textContent=Math.floor(s/60)+":"+String(s%60).padStart(2,"0");tt.classList.toggle("zero",s===0);bar.style.width=Math.min(100,100*(1-left/S.rest))+"%";
  $("#tVal").textContent=S.rest+"s"}
 function check(){if(!endAt)return;left=(endAt-Date.now())/1000;if(left<=0){left=0;pauseT();endRest()}showT()}
-function startT(){if(left<=0)left=S.rest;endAt=Date.now()+left*1000;clearInterval(tick);tick=setInterval(check,250);tPlay.textContent="❚❚";showT();
+function startT(){if(left<=0)left=S.rest;endAt=Date.now()+left*1000;askNotif();swPing();clearInterval(tick);tick=setInterval(check,250);tPlay.textContent="❚❚";showT();
  if(!resting){resting=true;SP.switchTo("rest")}}
-function pauseT(){clearInterval(tick);tick=null;endAt=null;tPlay.textContent="▶"}
+function askNotif(){try{if("Notification" in window&&Notification.permission==="default")Notification.requestPermission()}catch(e){}}
+function swPing(){try{const c=navigator.serviceWorker&&navigator.serviceWorker.controller;if(c)c.postMessage({type:"rest",end:endAt||0})}catch(e){}}
+function pauseT(){clearInterval(tick);tick=null;endAt=null;swPing();tPlay.textContent="▶"}
 function endRest(){if(!resting)return;resting=false;beep();SP.switchTo("work")}
 tPlay.onclick=()=>{unlockAudio();tick?pauseT():startT()};
 $("#tReset").onclick=()=>{pauseT();left=S.rest;showT();if(resting){resting=false;SP.switchTo("work")}};
 function setRest(v,delta){const old=S.rest;S.rest=Math.max(5,Math.min(900,Math.round(v)));LS.set("rest",S.rest);
- if(tick){left=Math.max(1,left+(delta!=null?delta:S.rest-old));endAt=Date.now()+left*1000}else if(!resting)left=S.rest;else left=Math.max(0,left+(delta||0));showT()}
+ if(tick){left=Math.max(1,left+(delta!=null?delta:S.rest-old));endAt=Date.now()+left*1000;swPing()}else if(!resting)left=S.rest;else left=Math.max(0,left+(delta||0));showT()}
 $("#tMinus").onclick=()=>setRest(S.rest-15,-15);
 $("#tPlus").onclick=()=>setRest(S.rest+15,15);
 const tVal=$("#tVal"),tIn=$("#tIn");
