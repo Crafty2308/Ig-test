@@ -35,6 +35,10 @@ input::placeholder{color:var(--mut);opacity:.55}
 .card{background:var(--card);border:1px solid var(--bd);border-radius:14px;padding:12px;margin-bottom:12px}
 .exh{display:flex;align-items:center;gap:8px}
 .exh input{font-weight:600;background:transparent;padding:4px 0}
+.nm{flex:1;min-width:0;font-weight:600;padding:6px 0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lrow .nm{font-weight:400;background:var(--in);border-radius:8px;padding:8px}
+.card.all .exh .nm{color:var(--ok)}
+.nmIn{flex:1;min-width:0}
 .thumb{width:52px;height:52px;border-radius:10px;object-fit:cover;background:var(--in);flex:none;border:1px solid var(--bd)}
 .thumb.bad{visibility:hidden}
 .thumb.ph{display:flex;align-items:center;justify-content:center;color:var(--mut);font-size:20px}
@@ -194,7 +198,7 @@ function rWorkout(){
  let h='<input data-f="wname" value="'+esc(w.name)+'" style="font-size:20px;font-weight:600;background:transparent;padding:2px 0;margin-bottom:10px">';
  w.ex.forEach((e,ei)=>{
   const all=e.sets.length&&e.sets.every(s=>s.done),last=lastFor(e.name,e.ref);
-  h+='<div class="card'+(all?' all':'')+'" data-drag data-g="w" data-i="'+ei+'"><div class="exh">'+thumbHtml(e.ref,e.name)+'<input data-f="exname" data-e="'+ei+'" value="'+esc(e.name)+'"><button class="sm" data-act="addset" data-e="'+ei+'">+ set</button><button class="sm '+(S.armed["ex"+ei]?'dng':'')+'" data-act="delex" data-e="'+ei+'">'+(S.armed["ex"+ei]?'Sure?':'✕')+'</button></div>';
+  h+='<div class="card'+(all?' all':'')+'" data-drag data-g="w" data-i="'+ei+'"><div class="exh">'+thumbHtml(e.ref,e.name)+'<span class="nm" data-act="rename" data-k="w" data-e="'+ei+'">'+esc(e.name)+'</span><button class="sm" data-act="addset" data-e="'+ei+'">+ set</button><button class="sm '+(S.armed["ex"+ei]?'dng':'')+'" data-act="delex" data-e="'+ei+'">'+(S.armed["ex"+ei]?'Sure?':'✕')+'</button></div>';
   h+='<div class="row hd"><span>#</span><span>kg</span><span>reps</span><span></span><span></span></div>';
   e.sets.forEach((s,si)=>{const L=last[si]||last[last.length-1]||{kg:"",reps:""};
    h+='<div class="row'+(s.done?' done':'')+'"><span class="n">'+(si+1)+'</span><input type="number" inputmode="decimal" step="any" data-f="kg" data-e="'+ei+'" data-s="'+si+'" placeholder="'+esc(L.kg)+'" value="'+esc(s.kg)+'"><input type="number" inputmode="numeric" data-f="reps" data-e="'+ei+'" data-s="'+si+'" placeholder="'+esc(L.reps)+'" value="'+esc(s.reps)+'"><button class="ck" data-act="done" data-e="'+ei+'" data-s="'+si+'" aria-label="Set done">✓</button><button class="x" data-act="delset" data-e="'+ei+'" data-s="'+si+'" aria-label="Remove set">×</button></div>'});
@@ -215,7 +219,7 @@ function rLayouts(){
  S.templates.forEach((t,ti)=>{
   h+='<div class="card"><div class="exh"><input data-f="tname" data-t="'+ti+'" value="'+esc(t.name)+'"><button class="sm '+(S.armed["t"+ti]?'dng':'')+'" data-act="deltpl" data-t="'+ti+'">'+(S.armed["t"+ti]?'Sure?':'✕')+'</button></div>';
   h+='<div class="lrow note" style="margin:6px 0 0"><span></span><span>Exercise</span><span style="text-align:center">Sets</span><span></span></div>';
-  t.ex.forEach((e,ei)=>{h+='<div class="lrow" data-drag data-g="t'+ti+'" data-i="'+ei+'" style="background:var(--card)">'+thumbHtml(e[2],e[0])+'<input data-f="tex" data-t="'+ti+'" data-e="'+ei+'" value="'+esc(e[0])+'"><input class="s" type="number" inputmode="numeric" data-f="tsets" data-t="'+ti+'" data-e="'+ei+'" value="'+e[1]+'"><button class="x" data-act="deltex" data-t="'+ti+'" data-e="'+ei+'" aria-label="Remove exercise">×</button></div>'});
+  t.ex.forEach((e,ei)=>{h+='<div class="lrow" data-drag data-g="t'+ti+'" data-i="'+ei+'" style="background:var(--card)">'+thumbHtml(e[2],e[0])+'<span class="nm" data-act="rename" data-k="t" data-t="'+ti+'" data-e="'+ei+'">'+esc(e[0])+'</span><input class="s" type="number" inputmode="numeric" data-f="tsets" data-t="'+ti+'" data-e="'+ei+'" value="'+e[1]+'"><button class="x" data-act="deltex" data-t="'+ti+'" data-e="'+ei+'" aria-label="Remove exercise">×</button></div>'});
   h+='<button class="sm" data-act="picktex" data-t="'+ti+'" style="margin-top:8px">+ exercise</button></div>';
  });
  return h+'<button data-act="addtpl" style="width:100%">+ New layout</button><button data-act="resettpl" class="'+(S.armed.reset?'dng':'')+'" style="width:100%;margin-top:10px">'+(S.armed.reset?'Replace your layouts? Tap again':'Reset to Push / Pull / Upper')+'</button>';
@@ -310,6 +314,10 @@ document.addEventListener("click",async ev=>{
  else if(a==="pickall"){S.pick.all=!S.pick.all;renderPick();$("#pList").scrollTop=0}
  else if(a==="pickcustom")pickDone(S.pick.q.trim().replace(/(^|[\s\-(\/])([a-z])/g,(m,p,c)=>p+c.toUpperCase()),null);
  else if(a==="addset"){const p=w.ex[ei].sets.at(-1);w.ex[ei].sets.push({kg:p?p.kg:"",reps:p?p.reps:"",done:false});saveC();render()}
+ else if(a==="rename"){const k=b.dataset.k,inp=document.createElement("input");inp.className="nmIn";
+  inp.value=k==="w"?w.ex[ei].name:S.templates[ti].ex[ei][0];b.replaceWith(inp);inp.focus();inp.select();
+  const done=()=>{const v=inp.value.trim().replace(/(^|[\s\-(\/])([a-z])/g,(m,p,c)=>p+c.toUpperCase());if(v){if(k==="w"){w.ex[ei].name=v;saveC()}else{S.templates[ti].ex[ei][0]=v;saveT()}}render()};
+  inp.addEventListener("blur",done);inp.addEventListener("keydown",e=>{if(e.key==="Enter")inp.blur()})}
  else if(a==="delset"){w.ex[ei].sets.splice(si,1);saveC();render()}
  else if(a==="done"){const s=w.ex[ei].sets[si];s.done=!s.done;if(s.done){const L=lastFor(w.ex[ei].name,w.ex[ei].ref),p=L[si]||L[L.length-1];if(p){if(s.kg==="")s.kg=p.kg;if(s.reps==="")s.reps=p.reps}}saveC();render()}
  else if(a==="delex"){if(arm("ex"+ei)){w.ex.splice(ei,1);saveC();render()}}
@@ -362,7 +370,7 @@ let dg=null,noClick=0;
 function dgItems(g){return [...document.querySelectorAll('[data-drag][data-g="'+g+'"]')]}
 function dgStart(){
  const it=dg.it;dg.on=true;try{navigator.vibrate&&navigator.vibrate(25)}catch(e){}
- if(document.activeElement&&document.activeElement.blur)document.activeElement.blur();
+ if(document.activeElement&&document.activeElement.blur)document.activeElement.blur();try{getSelection().removeAllRanges()}catch(e){}
  dg.items=dgItems(it.dataset.g);dg.from=dg.items.indexOf(it);dg.to=dg.from;
  const sy=window.scrollY;dg.rects=dg.items.map(x=>{const r=x.getBoundingClientRect();return{top:r.top+sy,h:r.height}});
  dg.gap=dg.rects.length>1?Math.max(0,dg.rects[1].top-(dg.rects[0].top+dg.rects[0].h)):0;
@@ -389,7 +397,7 @@ function dgEnd(){
 function dgDown(target,x,y){
  const it=target.closest("[data-drag]");if(!it||target.closest("input,select,button:not(.ck)")&&!target.closest(".thumb"))return;
  if(target.closest("input,select,button"))return;
- dg={it,sx:x,sy:y,y,on:false};dg.timer=setTimeout(()=>{if(dg&&!dg.on)dgStart()},420);
+ dg={it,sx:x,sy:y,y,on:false};dg.timer=setTimeout(()=>{if(dg&&!dg.on)dgStart()},380);
 }
 document.addEventListener("touchstart",e=>{if(e.touches.length===1)dgDown(e.target,e.touches[0].clientX,e.touches[0].clientY)},{passive:true});
 document.addEventListener("touchmove",e=>{if(!dg)return;const t=e.touches[0];
