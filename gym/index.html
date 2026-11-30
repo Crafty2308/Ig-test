@@ -48,6 +48,8 @@ input::placeholder{color:var(--mut);opacity:.55}
 .row input{text-align:center}
 .row.hd{font-size:12px;color:var(--mut);margin:6px 0 0;padding-bottom:0}
 .row.hd span{text-align:center}
+.tg{border:1px dashed var(--bd);border-radius:8px;padding:2px 4px;cursor:pointer}
+.tg.on{border-style:solid;border-color:var(--acc);color:var(--acc);font-weight:600}
 .row .n{font-size:14px;color:var(--mut);text-align:center}
 .row.done{background:var(--okbg)}
 .row.done input,.row.done .n{color:var(--ok);background:transparent}
@@ -182,7 +184,8 @@ const thumbHtml=(ref,name)=>{const u=thumbUrl(ref);return u?'<img class="thumb" 
 function lastFor(name,ref){const n=name.trim().toLowerCase();
  for(const w of S.history){const e=(w.ex||[]).find(x=>x.name.trim().toLowerCase()===n)||(ref?(w.ex||[]).find(x=>x.ref===ref):null);
   if(e){const s=e.sets.filter(s=>s.kg!==""||s.reps!=="");if(s.length)return s}}return []}
-const fmtSets=sets=>sets.filter(s=>s.kg!==""||s.reps!=="").map(s=>(s.kg===""?"–":s.kg)+"×"+(s.reps===""?"–":s.reps)).join(", ");
+const fmtSets=(sets,e)=>{const ps=e&&e.ps,rs=e&&e.rs;return sets.filter(s=>s.kg!==""||s.reps!=="").map(s=>(s.kg===""?"–":s.kg+(ps?"/side":""))+"×"+(s.reps===""?"–":s.reps+(rs?"/side":""))).join(", ")};
+function lastFlags(name,ref){const n=name.trim().toLowerCase();for(const w of S.history){const e=(w.ex||[]).find(x=>x.name.trim().toLowerCase()===n)||(ref?(w.ex||[]).find(x=>x.ref===ref):null);if(e)return{ps:!!e.ps,rs:!!e.rs}}return{ps:false,rs:false}}
 const fmtDate=ts=>{const d=new Date(ts);return d.toLocaleDateString(undefined,{weekday:"short",day:"numeric",month:"short"})+" · "+d.toLocaleTimeString(undefined,{hour:"2-digit",minute:"2-digit"})};
 
 function render(){
@@ -201,7 +204,7 @@ function rWorkout(){
  w.ex.forEach((e,ei)=>{
   const all=e.sets.length&&e.sets.every(s=>s.done),last=lastFor(e.name,e.ref);
   h+='<div class="card'+(all?' all':'')+'" data-drag data-g="w" data-i="'+ei+'"><div class="exh">'+thumbHtml(e.ref,e.name)+'<span class="nm" data-act="rename" data-k="w" data-e="'+ei+'">'+esc(e.name)+'</span><button class="sm" data-act="addset" data-e="'+ei+'">+ set</button><button class="sm '+(S.armed["ex"+ei]?'dng':'')+'" data-act="delex" data-e="'+ei+'">'+(S.armed["ex"+ei]?'Sure?':'✕')+'</button></div>';
-  h+='<div class="row hd"><span>#</span><span>kg</span><span>reps</span><span></span><span></span></div>';
+  h+='<div class="row hd"><span>#</span><span class="tg'+(e.ps?' on':'')+'" data-act="tps" data-e="'+ei+'">'+(e.ps?'kg / side':'kg')+'</span><span class="tg'+(e.rs?' on':'')+'" data-act="trs" data-e="'+ei+'">'+(e.rs?'reps / side':'reps')+'</span><span></span><span></span></div>';
   e.sets.forEach((s,si)=>{const L=last[si]||last[last.length-1]||{kg:"",reps:""};
    h+='<div class="row'+(s.done?' done':'')+'"><span class="n">'+(si+1)+'</span><input type="number" inputmode="decimal" step="any" data-f="kg" data-e="'+ei+'" data-s="'+si+'" placeholder="'+esc(L.kg)+'" value="'+esc(s.kg)+'"><input type="number" inputmode="numeric" data-f="reps" data-e="'+ei+'" data-s="'+si+'" placeholder="'+esc(L.reps)+'" value="'+esc(s.reps)+'"><button class="ck" data-act="done" data-e="'+ei+'" data-s="'+si+'" aria-label="Set done">✓</button><button class="x" data-act="delset" data-e="'+ei+'" data-s="'+si+'" aria-label="Remove set">×</button></div>'});
   h+='</div>';
@@ -213,7 +216,7 @@ function rHistory(){
  if(!S.history.length)return '<h1>History</h1><p class="mut">Finished workouts show up here.</p>';
  let h='<h1>History</h1>';
  S.history.forEach(w=>{h+='<div class="card hist"><div class="top"><div><b>'+esc(w.name)+'</b><div class="mut">'+fmtDate(w.ts)+'</div></div><button class="sm '+(S.armed["w"+w.id]?'dng':'')+'" data-act="delw" data-id="'+esc(w.id)+'">'+(S.armed["w"+w.id]?'Delete?':'✕')+'</button></div>';
-  (w.ex||[]).forEach(e=>{const t=fmtSets(e.sets);if(t)h+='<div class="ex"><b>'+esc(e.name)+'</b>: '+esc(t)+'</div>'});h+='</div>'});
+  (w.ex||[]).forEach(e=>{const t=fmtSets(e.sets,e);if(t)h+='<div class="ex"><b>'+esc(e.name)+'</b>: '+esc(t)+'</div>'});h+='</div>'});
  return h;
 }
 function rLayouts(){
@@ -269,7 +272,7 @@ function renderPick(){
 }
 function pickDone(name,ref){
  const t=S.pick.target;$("#picker").classList.remove("open");
- if(t.kind==="w"){S.current.ex.push({name,ref,sets:[0,1,2].map(()=>({kg:"",reps:"",done:false}))});saveC()}
+ if(t.kind==="w"){S.current.ex.push({name,ref,...lastFlags(name,ref),sets:[0,1,2].map(()=>({kg:"",reps:"",done:false}))});saveC()}
  else{S.templates[t.ti].ex.push([name,3,ref]);saveT()}
  render();
 }
@@ -287,12 +290,12 @@ function openDetail(ref,name){
 
 function startWorkout(i){
  const t=i>=0?S.templates[i]:{name:"Workout",ex:[]};
- S.current={id:uid(),name:t.name,started:Date.now(),ex:t.ex.map(e=>({name:e[0],ref:e[2]||null,sets:Array.from({length:Math.max(1,+e[1]||1)},()=>({kg:"",reps:"",done:false}))}))};
+ S.current={id:uid(),name:t.name,started:Date.now(),ex:t.ex.map(e=>({name:e[0],ref:e[2]||null,...(e[3]||lastFlags(e[0],e[2])),sets:Array.from({length:Math.max(1,+e[1]||1)},()=>({kg:"",reps:"",done:false}))}))};
  saveC();render();wake();
 }
 function finish(){
  const w=clone(S.current);w.ts=Date.now();
- w.ex=w.ex.map(e=>({name:e.name,ref:e.ref,sets:e.sets.filter(s=>s.kg!==""||s.reps!==""||s.done)})).filter(e=>e.sets.length);
+ w.ex=w.ex.map(e=>({name:e.name,ref:e.ref,ps:!!e.ps,rs:!!e.rs,sets:e.sets.filter(s=>s.kg!==""||s.reps!==""||s.done)})).filter(e=>e.sets.length);
  if(!w.ex.length){toast("Nothing logged yet. Enter some sets first.");return}
  S.history.unshift(w);saveH();S.current=null;saveC();S.tab="h";render();unwake();
 }
@@ -320,6 +323,8 @@ document.addEventListener("click",async ev=>{
   inp.value=k==="w"?w.ex[ei].name:S.templates[ti].ex[ei][0];b.replaceWith(inp);inp.focus();inp.select();
   const done=()=>{const v=inp.value.trim().replace(/(^|[\s\-(\/])([a-z])/g,(m,p,c)=>p+c.toUpperCase());if(v){if(k==="w"){w.ex[ei].name=v;saveC()}else{S.templates[ti].ex[ei][0]=v;saveT()}}render()};
   inp.addEventListener("blur",done);inp.addEventListener("keydown",e=>{if(e.key==="Enter")inp.blur()})}
+ else if(a==="tps"||a==="trs"){const e=w.ex[ei],k=a==="tps"?"ps":"rs";e[k]=!e[k];
+  const n=e.name.trim().toLowerCase();S.templates.forEach(t=>t.ex.forEach(x=>{if(x[0].trim().toLowerCase()===n){x[3]=Object.assign({},x[3],{[k]:e[k]})}}));saveT();saveC();render()}
  else if(a==="delset"){w.ex[ei].sets.splice(si,1);saveC();render()}
  else if(a==="done"){const s=w.ex[ei].sets[si];s.done=!s.done;if(s.done){const L=lastFor(w.ex[ei].name,w.ex[ei].ref),p=L[si]||L[L.length-1];if(p){if(s.kg==="")s.kg=p.kg;if(s.reps==="")s.reps=p.reps}}saveC();render()}
  else if(a==="delex"){if(arm("ex"+ei)){w.ex.splice(ei,1);saveC();render()}}
