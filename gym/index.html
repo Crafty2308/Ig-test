@@ -490,7 +490,7 @@ function setMusic(t,on){const m=$("#music");m.textContent=t;m.classList.toggle("
 let endAt=null,left=S.rest,tick=null,actx=null,resting=false;
 const tt=$("#tt"),bar=$("#bar"),tPlay=$("#tPlay");
 function unlockAudio(){try{if(!actx){const C=window.AudioContext||window.webkitAudioContext;if(C)actx=new C()}if(actx&&actx.state==="suspended")actx.resume()}catch(e){}}
-function beep(){try{if(actx)[0,.25,.5].forEach(t=>{const o=actx.createOscillator(),g=actx.createGain();o.frequency.value=880;g.gain.value=.15;o.connect(g);g.connect(actx.destination);o.start(actx.currentTime+t);o.stop(actx.currentTime+t+.15)})}catch(e){}try{navigator.vibrate&&navigator.vibrate([500,150,500,150,500])}catch(e){}}
+function beep(){try{navigator.vibrate&&navigator.vibrate([500,150,500,150,500])}catch(e){}}
 function showT(){const s=Math.max(0,Math.ceil(left));tt.textContent=Math.floor(s/60)+":"+String(s%60).padStart(2,"0");tt.classList.toggle("zero",s===0);bar.style.width=Math.min(100,100*(1-left/S.rest))+"%";
  $("#tVal").textContent=S.rest+"s"}
 function check(){if(!endAt)return;left=(endAt-Date.now())/1000;if(left<=0){left=0;pauseT();endRest()}showT()}
